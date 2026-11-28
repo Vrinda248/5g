@@ -119,6 +119,19 @@ def load_irish(dcfg: dict):
         raise FileNotFoundError(f"No usable Irish CSVs under {root} with glob {dcfg['glob']}")
     df = _finish(pd.concat(frames, ignore_index=True))
     meta = _meta(df, pd.DataFrame(extras))
+    # keep only link-saturating traffic: app-limited traces (streaming, idle) make 'low throughput' meaningless
+    apps = dcfg.get("apps")
+    keep = set(meta["trace_id"])
+    if apps:
+        keep &= set(meta.loc[meta["app"].str.lower().isin([a.lower() for a in apps]), "trace_id"])
+    amin = dcfg.get("min_active_fraction", 0.0)
+    if amin > 0:
+        act = df.groupby("trace_id")["thr"].apply(lambda x: (x > dcfg.get("active_thr_mbps", 1.0)).mean())
+        keep &= set(act[act >= amin].index)
+    df = df[df["trace_id"].isin(keep)].reset_index(drop=True)
+    meta = meta[meta["trace_id"].isin(keep)].reset_index(drop=True)
+    if df.empty:
+        raise ValueError("Irish filters (apps/min_active_fraction) removed every trace")
     nr_min = dcfg.get("min_nr_fraction", 0.0)
     if nr_min > 0:
         keep = set(meta.loc[meta["nr_frac"] >= nr_min, "trace_id"])

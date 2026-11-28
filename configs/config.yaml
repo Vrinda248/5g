@@ -25,4 +25,7 @@ datasets:
     glob: "5G-production-dataset/**/*.csv"
     thr_scale: 0.001     # DL_bitrate assumed kbit/s -> Mbps. CHECK the p99 printed by the build.
     speed_scale: 1.0     # Speed unit unverified (m/s vs km/h). Matters only for cross-dataset tests.
-    min_nr_fraction: 0.0 # keep traces with at least this fraction of 5G-NR seconds (0 = keep all)
+    apps: [Download]          # saturating traffic only (Netflix/Prime are app-limited)
+  min_active_fraction: 0.5  # share of seconds with thr > active_thr_mbps
+  active_thr_mbps: 1.0
+  min_nr_fraction: 0.0 # keep traces with at least this fraction of 5G-NR seconds (0 = keep all)

@@ -1,0 +1,64 @@
+{
+ "dataset": "irish",
+ "R_mbps": 3.7787,
+ "n_skipped_files": 0,
+ "n_traces": 21,
+ "config": {
+  "seed": 42,
+  "max_gap_s": 3,
+  "min_segment_len": 80,
+  "min_history": 30,
+  "horizons": [
+   1,
+   5,
+   10,
+   30
+  ],
+  "breach": {
+   "percentile": 20,
+   "min_duration_s": 2
+  },
+  "split": {
+   "train": 0.7,
+   "val": 0.15,
+   "test": 0.15
+  },
+  "features": {
+   "thr_lags": [
+    1,
+    2,
+    3,
+    5,
+    10,
+    15,
+    20,
+    30
+   ],
+   "roll_windows": [
+    5,
+    10,
+    30
+   ]
+  },
+  "out_dir": "data/processed",
+  "datasets": {
+   "lumos": {
+    "path": "data/raw/Lumos5G-v1.0/Lumos5G-v1.0.csv",
+    "thr_scale": 1.0,
+    "speed_scale": 1.0
+   },
+   "irish": {
+    "root": "data/raw/2020-5Gdataset-master",
+    "glob": "5G-production-dataset/**/*.csv",
+    "thr_scale": 0.001,
+    "speed_scale": 1.0,
+    "apps": [
+     "Download"
+    ]
+   },
+   "min_active_fraction": 0.5,
+   "active_thr_mbps": 1.0,
+   "min_nr_fraction": 0.0
+  }
+ }
+}
