@@ -52,8 +52,13 @@
     "glob": "5G-production-dataset/**/*.csv",
     "thr_scale": 0.001,
     "speed_scale": 1.0,
-    "min_nr_fraction": 0.0
-   }
+    "apps": [
+     "Download"
+    ]
+   },
+   "min_active_fraction": 0.5,
+   "active_thr_mbps": 1.0,
+   "min_nr_fraction": 0.0
   }
  }
 }
