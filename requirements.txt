@@ -1,0 +1,10 @@
+numpy
+pandas
+pyarrow
+pyyaml
+pytest
+scikit-learn
+xgboost
+statsmodels
+torch
+matplotlib
