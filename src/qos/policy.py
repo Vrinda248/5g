@@ -181,6 +181,17 @@ def deciders(R, actions, B):
     return reactive, proactive_factory, cost_aware_factory
 
 
+def hybrid_factory(R, actions, tau):
+    """Act on a proactive alarm (p_breach_H > tau) OR when throughput is already below R (reactive fallback)."""
+    a1 = actions["a1"]
+
+    def f(g):
+        thr = g["thr"].to_numpy()
+        p = g[f"p_breach_{a1['H']}"].to_numpy()
+        return lambda t: "a1" if (p[t] > tau or thr[t] < R) else None
+    return f
+
+
 def add_oracle(P, R, actions, min_dur=2):
     P = P.copy()
     hs = sorted({a["H"] for a in actions.values()})
@@ -207,6 +218,7 @@ def evaluate_all(P, Po, R, series_train, actions, alphas, taus, lams, model, dat
         add("reactive", np.nan, P, reactive)
         for tau in taus:
             add("proactive_a1", tau, P, pf(tau))
+            add("hybrid_a1", tau, P, hybrid_factory(R, actions, tau))
         for lam in lams:
             add("cost_aware_a1", lam, P, cf(lam, only_a1=True))
             add("cost_aware", lam, P, cf(lam))

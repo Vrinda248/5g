@@ -19,8 +19,8 @@ import xgboost as xgb
 import yaml
 
 from .baselines import feature_cols
-from .policy import (DEFAULT_ACTIONS, benefit_seconds, bootstrap_ci, deciders, horizon_for_delay, per_segment,
-                     summarize)
+from .policy import (DEFAULT_ACTIONS, benefit_seconds, bootstrap_ci, deciders, horizon_for_delay, hybrid_factory,
+                     per_segment, summarize)
 from .prep import build_table, compute_R
 
 
@@ -45,7 +45,7 @@ def run_cv(dataset, cfg, folds=5, delays=(2,), alphas=(0.5,), seed=42, verbose=T
     base_actions = pc.get("actions", DEFAULT_ACTIONS)
     rng = np.random.RandomState(seed)
     fold_sets = make_folds(traces, folds, seed)
-    names = ["none", "reactive", "proactive_matched", "proactive_t0.3", "cost_aware_a1_l2", "cost_aware_l2"]
+    names = ["none", "reactive", "proactive_matched", "proactive_t0.3", "hybrid_t0.5", "hybrid_t0.3", "cost_aware_a1_l2", "cost_aware_l2"]
     store = {(d, al, n): [] for d in delays for al in alphas for n in names}
     taus_chosen = {d: [] for d in delays}
 
@@ -83,6 +83,7 @@ def run_cv(dataset, cfg, folds=5, delays=(2,), alphas=(0.5,), seed=42, verbose=T
                     taus_chosen[d].append(tau_m)
                 pols = {"none": lambda g: (lambda t: None), "reactive": reactive,
                         "proactive_matched": pf(tau_m), "proactive_t0.3": pf(0.3),
+                        "hybrid_t0.5": hybrid_factory(R, acts, 0.5), "hybrid_t0.3": hybrid_factory(R, acts, 0.3),
                         "cost_aware_a1_l2": cf(2, only_a1=True), "cost_aware_l2": cf(2)}
                 for n, fn in pols.items():
                     D = per_segment(Ptest, R, al, fn, acts)
@@ -122,8 +123,9 @@ def main():
     res.to_csv(f, index=False)
     pd.set_option("display.width", 220)
     cols = ["d1", "policy", "red_mean", "red_lo", "red_hi", "cost_mean", "dred_mean", "dred_lo", "dred_hi", "p_better"]
-    print(f"\n{a.dataset}: {res.n_traces.iloc[0]} traces pooled over {a.folds} folds (alpha={res.alpha.iloc[0]})")
-    print(res[res.alpha == res.alpha.iloc[0]][cols].round(3).to_string(index=False))
+    for al in sorted(res.alpha.unique()):
+        print(f"\n{a.dataset}: {res.n_traces.iloc[0]} traces pooled over {a.folds} folds (alpha={al})")
+        print(res[res.alpha == al][cols].round(3).to_string(index=False))
     print("mean val-matched tau per delay:", res.groupby("d1")["tau_matched_mean"].first().round(2).to_dict())
     print("saved", f)
 
