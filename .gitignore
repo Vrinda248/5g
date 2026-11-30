@@ -1,5 +1,12 @@
 data/raw/out/
 .DS_Store
+.venv/
+.venv-*/
+data/processed*/
+results/preds_*.parquet
+configs/config_p*.yaml
+*_log.txt
+
 # Byte-compiled / optimized / DLL files
 __pycache__/
 *.py[codz]
@@ -223,3 +230,4 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+.pytest_cache/

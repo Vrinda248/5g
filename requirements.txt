@@ -5,6 +5,5 @@ pyyaml
 pytest
 scikit-learn
 xgboost
-statsmodels
 torch
 matplotlib

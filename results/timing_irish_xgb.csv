@@ -1,2 +1,2 @@
 dataset,model,heads,single_ms_med,single_ms_p95,batch_us_per_sample,params
-irish,xgbcal,all 4 horizons: breach + q10/50/90,0.9784584981389344,1.0927305953373434,34.322062010261334,16
+irish,xgbcal,all 4 horizons: breach + q10/50/90,0.9788959978322964,1.085014603813761,34.360229978602774,16

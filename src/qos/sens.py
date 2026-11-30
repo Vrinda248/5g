@@ -2,7 +2,7 @@
 
 PYTHONPATH=src python -m qos.sens
 Reads results_p10/cv_<ds>.csv, results_p30/cv_<ds>.csv, results_alpha/cv_<ds>.csv (alpha 0.25/0.5/1.0 at P20).
-Writes figs/fig_sensitivity.png and results/sensitivity_matched.csv
+Writes figures/fig_sensitivity.png and results/sensitivity_matched.csv
 Quantity: paired gain of cost-matched proactive over reactive (deficit-reduction difference, 95% CI over traces).
 """
 from __future__ import annotations
@@ -25,7 +25,7 @@ def load(root, ds):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--figs", default="figs")
+    ap.add_argument("--figs", default="figures")
     ap.add_argument("--results", default="results")
     a = ap.parse_args()
     Path(a.figs).mkdir(exist_ok=True)

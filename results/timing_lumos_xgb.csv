@@ -1,2 +1,2 @@
 dataset,model,heads,single_ms_med,single_ms_p95,batch_us_per_sample,params
-lumos,xgbcal,all 4 horizons: breach + q10/50/90,0.9577290002198424,1.0419205485959537,35.51285791303371,16
+lumos,xgbcal,all 4 horizons: breach + q10/50/90,0.960666497121565,1.0387711536168354,36.31199120945894,16
