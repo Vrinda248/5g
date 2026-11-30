@@ -23,7 +23,7 @@ import yaml
 from .prep import make_labels
 
 DEFAULT_ACTIONS = {
-    "a1": {"d": 2, "T": 10, "c": 1.0, "H": 10},   # QoS flow modification
+    "a1": {"d": 2, "T": 10, "c": 1.0, "H": 5},    # QoS flow modification (H = horizon_for_delay(2) = 5)
     "a2": {"d": 5, "T": 30, "c": 3.0, "H": 30},   # dedicated flow pre-establishment
 }
 
@@ -126,8 +126,10 @@ def bootstrap_ci(per_pol, base_name="reactive", n_boot=2000, seed=0):
     return pd.DataFrame(rows)
 
 
-def horizon_for_delay(d, horizons, margin=5):
-    """Smallest trained horizon >= d+margin, so the predicted window covers the time the action takes effect."""
+def horizon_for_delay(d, horizons, margin=2):
+    """Just-in-time alarm horizon: smallest trained horizon >= d+margin (default 2 s). The action takes effect d s after
+    the alarm, so the horizon must exceed d; a much longer horizon fires too early and wastes the effect window, a horizon
+    below d fires too late (see qos.jit for the full H in {1,5,10} comparison; margin chosen after that experiment)."""""
     ok = [h for h in sorted(horizons) if h >= d + margin]
     return ok[0] if ok else max(horizons)
 

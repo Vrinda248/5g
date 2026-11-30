@@ -7,6 +7,8 @@ set -e
 export PYTHONPATH=src
 DS="lumos irish"
 
+# DECISIONS_ONLY=1 skips steps 1-2 (data, tests, model training) and reuses the saved predictions.
+if [ -z "$DECISIONS_ONLY" ]; then
 echo "### 1. data pipeline + tests"
 python -m pytest -q tests
 for d in $DS; do python -m qos.build --dataset $d; done
@@ -17,6 +19,7 @@ for d in $DS; do
   python -m qos.xgbcal --dataset $d --seeds 3
 done
 for d in $DS; do python -m qos.deep --dataset $d --seeds 3 --threads 4; done   # torch only, separate processes
+fi
 
 echo "### 3. decisions (single split with CIs, then 5-fold CV over traces)"
 for d in $DS; do
@@ -26,6 +29,7 @@ for d in $DS; do
   python -m qos.cv --dataset $d --folds 5 --delays 1,2,3,5                # headline CV (read by qos.figs)
   python -m qos.cv --dataset $d --folds 5 --delays 1,2,3,5 --alphas 0.25,0.5,1.0 --results results_alpha
   python -m qos.a2cmp --dataset $d --folds 5 --delays 2 --alphas 0.5
+  python -m qos.jit --dataset $d --folds 5 --delays 1,2,3,5 --alphas 0.5      # horizon / alarm-timing table
   python -m qos.leadtime --dataset $d --model xgboost --delay 2
   python -m qos.xdomain --src $d --tgt $([ $d = lumos ] && echo irish || echo lumos) --delays 2
 done
