@@ -1,9 +1,26 @@
 # AI-Based QoS Prediction and Proactive PDU Session Management
 
-Trace-driven study: predict throughput-breach onsets on real 5G traces (Lumos5G, Irish 5G), then evaluate
-reactive vs proactive PDU-session actions in a closed-loop simulator at equal signalling cost.
-Action effect (alpha) and the QoS-modification delay are modelling ASSUMPTIONS (swept); signalling delays are
-grounded in the open-source 5G-core packet traces (IEEE DataPort).
+Trace-driven study. Predict throughput-breach onsets on real 5G traces (Lumos5G, Irish 5G), then compare reactive and
+proactive PDU-session actions in a closed-loop simulator **at equal signalling cost**.
+
+**Assumed, not measured:** the effect of an action on throughput (recovery factor alpha, swept 0.25/0.5/1) and the QoS-flow
+modification delay d (swept 1/2/3/5 s). Signalling delays and message counts are grounded in the open-source 5G-core packet
+traces (IEEE DataPort). No real PDU-session modification was executed; no radio or core testbed was used.
+
+## Headline results (5-fold CV over whole traces, alpha = 0.5, 95% CIs over traces)
+Gain over reactive in deficit reduction, at matched signalling cost:
+
+| action delay d | Lumos5G | Irish 5G |
+|---|---|---|
+| 1 s | +0.019 | +0.093 |
+| 2 s | +0.029 | +0.140 |
+| 3 s | +0.034 | +0.154 |
+| 5 s | +0.031 | -0.003 (no gain) |
+
+- Learned predictors beat the best naive baseline by about 0.05-0.10 onset AUROC at 1-10 s (Lumos 5 s: 0.69 -> 0.77); TCN, LSTM and XGBoost are within noise of each other; inference < 1 ms.
+- The second action (pre-established dedicated flow), the cost-aware rule and the hybrid rule give no cost-adjusted gain over a tuned a1 threshold.
+- Zero-shot transfer: Lumos->Irish keeps about a third of the in-domain gain; Irish->Lumos does not transfer.
+- Alarm horizon: smallest trained horizon >= d+2 s (just-in-time). The margin was chosen after the horizon comparison in `qos.jit` (H = 1, 5, 10), which is reported in full.
 
 ## Setup
     python3 -m venv .venv && source .venv/bin/activate
@@ -12,27 +29,44 @@ grounded in the open-source 5G-core packet traces (IEEE DataPort).
 ## Data (not in the repo)
     data/raw/Lumos5G-v1.0/Lumos5G-v1.0.csv
     data/raw/2020-5Gdataset-master/5G-production-dataset/...
-    data/raw/out/            (optional: 5G-core traces, only for qos.fivegc)
+    data/raw/out/            (optional: open-source 5G-core traces, only for qos.fivegc)
+
+Check the printed "thr p99" after `qos.build` for unit sanity (Lumos about 1000-2000 Mbps; Irish hundreds of Mbps, not 1e5).
+If Irish is not in Mbps, change `thr_scale` in `configs/config.yaml`.
 
 ## Reproduce everything
-    bash run_all.sh 2>&1 | tee run_all_log.txt      # FAST=1 skips the slow R-sensitivity sweep
+    bash run_all.sh 2>&1 | tee run_all_log.txt          # full run
+    FAST=1 bash run_all.sh                              # skip the slow R-sensitivity sweep
+    DECISIONS_ONLY=1 bash run_all.sh                    # skip data build, tests and model training; reuse saved predictions
 
-IMPORTANT: PyTorch (qos.deep) and XGBoost (all other modules) must run in separate processes
-(OpenMP clash on macOS). Never import both in one module.
+IMPORTANT: PyTorch (`qos.deep`) and XGBoost (every other module) must run in **separate processes** (OpenMP clash on macOS,
+hang or segfault). Never import both in one module.
+
+Seeds: baselines 1 seed; xgbcal, TCN and LSTM 3 seeds; CV uses seed 42 with 5 folds.
 
 ## Modules (src/qos)
 | module | role |
 |---|---|
 | loaders, prep, build | raw data -> 1 Hz traces, causal features, labels, trace-level splits |
-| metrics, calib | metrics; isotonic calibration, conformal (CQR) intervals |
-| baselines | persistence, moving average, AR(30)-Ridge, XGBoost |
-| xgbcal / deep | calibrated XGBoost (xgboost only) / TCN and LSTM with breach + quantile heads (torch only) |
-| policy | closed-loop simulator: reactive, proactive, hybrid, cost-aware; actions a1 (modify QoS flow), a2 (dedicated flow) |
-| cv | 5-fold trace-level CV, cost-matched proactive vs reactive, bootstrap CIs |
-| a2cmp | a2 vs a1 vs mixed rule at equal cost |
-| leadtime, xdomain | alarm lead time; zero-shot cross-dataset transfer |
-| fivegc | action-delay grounding from the open-source 5G-core traces |
+| metrics, calib | metrics; isotonic calibration and split-conformal (CQR) intervals |
+| baselines | persistence, 5 s moving average, AR(30)-Ridge, XGBoost |
+| xgbcal / deep | calibrated XGBoost with quantiles (xgboost only) / TCN and LSTM with breach + quantile heads (torch only) |
+| policy | closed-loop simulator: reactive, proactive, hybrid, cost-aware; actions a1 (modify QoS flow), a2 (dedicated flow); `horizon_for_delay` |
+| cv | 5-fold trace-level CV, cost-matched proactive vs reactive, paired bootstrap CIs |
+| a2cmp | a2 vs a1 vs the mixed cost-aware rule at equal cost |
+| jit | alarm-horizon (just-in-time) comparison, H in {1, 5, 10} |
+| leadtime | alarm lead time, onsets caught, breach seconds covered, false alarms |
+| xdomain | zero-shot cross-dataset transfer |
+| fivegc | action-delay and signalling grounding from the open-source 5G-core traces |
 | figs, sens, tables | figures, sensitivity figure, final accuracy tables |
+
+## Outputs
+- `results/*.csv` : all tables quoted in the report (`final_accuracy_onset.md`, `cv_*`, `a2cmp_*`, `jit_*`, `leadtime_*`, `xdomain_*`, `timing_*`, `5gc_*`)
+- `results_alpha/`, `results_p10/`, `results_p30/` : sensitivity to alpha and to the breach threshold R
+- `figures/` : fig1 (gain vs delay), fig2 (cost vs deficit), fig3 (onset AUROC), fig_sensitivity
+- `results/preds_*.parquet` : saved predictions (regenerated by `run_all.sh`, not tracked in git)
 
 ## Tests (synthetic data, no real data needed)
     PYTHONPATH=src pytest -q
+Twelve tests check unit handling, gap handling, label correctness (against brute force), causality of features, trace-level
+splits and that R and the split depend on training data only.
